@@ -4,291 +4,121 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>警專議題初探研究 — 資料蒐集說明</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Noto Sans TC', 'sans-serif'] },
+        colors: { primary: '#6366f1', 'primary-dark': '#4f46e5', secondary: '#ec4899' }
+      }
+    }
+  }
+</script>
 <style>
-  :root {
-    --bg: #f5f6f8;
-    --card-bg: #ffffff;
-    --text: #1d2129;
-    --sub: #5a6472;
-    --border: #e3e6ea;
-    --accent: #2f5fb3;
-    --accent-bg: #eaf0fb;
-    --ptt: #6b46c1;
-    --ptt-bg: #f1ebfb;
-    --ig: #c1266b;
-    --ig-bg: #fbebf2;
-    --th: #1d2129;
-    --th-bg: #eceef0;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.7;
-  }
-  .wrap {
-    max-width: 920px;
-    margin: 0 auto;
-    padding: 40px 20px 60px;
-  }
-  h1 {
-    font-size: 22px;
-    margin: 0 0 6px;
-  }
-  .subtitle {
-    color: var(--sub);
-    font-size: 14px;
-    margin-bottom: 28px;
-  }
-  .purpose {
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 20px 22px;
-    margin-bottom: 28px;
-    font-size: 15px;
-  }
-  .purpose strong { color: var(--accent); }
-  h2 {
-    font-size: 16px;
-    margin: 32px 0 14px;
-    color: var(--text);
-  }
-  .source-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px 20px;
-    margin-bottom: 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  .source-name {
-    font-weight: 600;
-    font-size: 15px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .source-detail {
-    color: var(--sub);
-    font-size: 13.5px;
-  }
-  .badge {
-    font-size: 12px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--accent-bg);
-    color: var(--accent);
-    white-space: nowrap;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-top: 14px;
-  }
-  .stat-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 18px 12px;
-    text-align: center;
-  }
-  .stat-num {
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--accent);
-  }
-  .stat-label {
-    font-size: 13px;
-    color: var(--sub);
-    margin-top: 4px;
-  }
-  .stat-updated {
-    font-size: 11px;
-    color: #9aa1ab;
-    margin-top: 6px;
-  }
-  .note {
-    margin-top: 28px;
-    font-size: 13px;
-    color: var(--sub);
-    border-top: 1px solid var(--border);
-    padding-top: 16px;
-  }
-  .loading, .error {
-    text-align: center;
-    color: var(--sub);
-    font-size: 13px;
-    padding: 20px 0;
-  }
-
-  /* ---- 內容一覽 ---- */
-  .tabs {
-    display: flex;
-    gap: 6px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-  }
-  .tab-btn {
-    border: 1px solid var(--border);
-    background: var(--card-bg);
-    color: var(--sub);
-    font-size: 13.5px;
-    padding: 7px 16px;
-    border-radius: 999px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all .15s ease;
-  }
-  .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
-  .tab-btn.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-    font-weight: 600;
-  }
-  .table-card {
-    background: var(--card-bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    overflow: hidden;
-  }
-  .table-scroll {
-    overflow-x: auto;
-  }
-  table.content-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-    min-width: 640px;
-  }
-  table.content-table thead th {
-    text-align: left;
-    padding: 10px 14px;
-    background: #f8f9fb;
-    color: var(--sub);
-    font-weight: 600;
-    font-size: 12.5px;
-    border-bottom: 1px solid var(--border);
-    white-space: nowrap;
-  }
-  table.content-table tbody td {
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
-    vertical-align: top;
-  }
-  table.content-table tbody tr:last-child td { border-bottom: none; }
-  table.content-table tbody tr:hover { background: #fafbfc; }
-  table.content-table tbody tr:nth-child(even) { background: #fbfcfd; }
-  table.content-table tbody tr:nth-child(even):hover { background: #f5f7f9; }
-
-  .src-tag {
-    display: inline-block;
-    font-size: 11.5px;
-    font-weight: 600;
-    padding: 2px 9px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  .src-tag.PTT { background: var(--ptt-bg); color: var(--ptt); }
-  .src-tag.Instagram { background: var(--ig-bg); color: var(--ig); }
-  .src-tag.Threads { background: var(--th-bg); color: var(--th); }
-
-  .col-account { white-space: nowrap; color: var(--text); font-weight: 500; }
-  .col-time { white-space: nowrap; color: var(--sub); font-size: 12.5px; }
-  .col-content { min-width: 280px; max-width: 480px; color: var(--text); }
+  body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+  .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+  .step-number { background: linear-gradient(135deg, #6366f1, #ec4899); }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .animate-in { animation: slideIn 0.6s ease-out forwards; }
+  .tab-btn { transition: all .15s ease; }
+  .tab-btn.active { background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; border-color: transparent; }
   .content-text { white-space: pre-wrap; word-break: break-word; }
-  .content-text.clamped {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .expand-btn {
-    background: none;
-    border: none;
-    color: var(--accent);
-    font-size: 12px;
-    cursor: pointer;
-    padding: 4px 0 0;
-    font-family: inherit;
-  }
-  .col-link a { color: var(--accent); font-size: 12.5px; text-decoration: none; white-space: nowrap; }
-  .col-link a:hover { text-decoration: underline; }
-  .table-meta {
-    font-size: 12px;
-    color: var(--sub);
-    margin-bottom: 10px;
-  }
-
-  @media (max-width: 480px) {
-    .stats { grid-template-columns: 1fr; }
-  }
+  .content-text.clamped { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .src-tag.PTT { background: #f1ebfb; color: #6b46c1; }
+  .src-tag.Instagram { background: #fce7f3; color: #db2777; }
+  .src-tag.Threads { background: #eceef0; color: #1d2129; }
 </style>
 </head>
-<body>
-<div class="wrap">
-  <h1>警專議題初探研究</h1>
-  <div class="subtitle">資料蒐集原則說明（內部參考）</div>
+<body class="font-sans antialiased py-8 px-4">
+<div class="max-w-3xl mx-auto">
 
-  <div class="purpose">
-    <strong>研究目的：</strong>觀察警專學生在社群媒體上的公開發言，是否與其在意／焦慮的議題（分發、實習、考試、職涯等）有所關聯，屬初探性研究，僅供內部參考，不對外發表、不對個人做心理狀態推論。
-  </div>
-
-  <h2>資料來源與抓取邏輯</h2>
-
-  <div class="source-card">
-    <div>
-      <div class="source-name">📋 PTT</div>
-      <div class="source-detail">TPC_Police 板（警專生唯一對應看板）</div>
+  <!-- Header -->
+  <div class="text-center mb-10 animate-in">
+    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/20 backdrop-blur mb-4">
+      <i class="fa-solid fa-magnifying-glass-chart text-3xl text-white"></i>
     </div>
-    <div class="badge">每小時抓取一次</div>
+    <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">警專議題初探研究</h1>
+    <p class="text-white/80 text-lg">資料蒐集原則說明（內部參考）</p>
   </div>
 
-  <div class="source-card">
-    <div>
-      <div class="source-name">📷 Instagram</div>
-      <div class="source-detail">追蹤 hashtag：#警專生活　#警專生</div>
+  <!-- Purpose -->
+  <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.05s">
+    <div class="flex items-center gap-3 mb-3">
+      <div class="step-number w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"><i class="fa-solid fa-bullseye text-xs"></i></div>
+      <h2 class="text-xl font-bold text-gray-800">研究目的</h2>
     </div>
-    <div class="badge">每日抓取一次</div>
+    <p class="ml-11 text-gray-700 leading-relaxed">
+      觀察警專學生在社群媒體上的公開發言，是否與其在意／焦慮的議題（分發、實習、考試、職涯等）有所關聯，屬<b class="text-primary">初探性研究</b>，僅供內部參考，不對外發表、不對個人做心理狀態推論。
+    </p>
   </div>
 
-  <div class="source-card">
-    <div>
-      <div class="source-name">🧵 Threads</div>
-      <div class="source-detail">追蹤 hashtag：#警專生活　#警專生</div>
+  <!-- Sources -->
+  <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.1s">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="step-number w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"><i class="fa-solid fa-database text-xs"></i></div>
+      <h2 class="text-xl font-bold text-gray-800">資料來源與抓取邏輯</h2>
     </div>
-    <div class="badge">每日抓取一次</div>
-  </div>
-
-  <h2>目前累積資料量</h2>
-  <div id="stats-area">
-    <div class="loading">讀取中…</div>
-  </div>
-
-  <h2>內容一覽</h2>
-  <div class="tabs" id="tabs">
-    <button class="tab-btn active" data-src="all">全部</button>
-    <button class="tab-btn" data-src="PTT">PTT</button>
-    <button class="tab-btn" data-src="Instagram">Instagram</button>
-    <button class="tab-btn" data-src="Threads">Threads</button>
-  </div>
-  <div class="table-card">
-    <div id="table-area" style="padding: 20px;">
-      <div class="loading">讀取中…</div>
+    <div class="ml-11 space-y-3">
+      <div class="flex items-center justify-between gap-4 flex-wrap border border-gray-200 rounded-xl p-4">
+        <div>
+          <div class="font-semibold text-gray-800 flex items-center gap-2"><i class="fa-solid fa-comments text-purple-600"></i>PTT</div>
+          <div class="text-sm text-gray-500 mt-1">TPC_Police 板（警專生唯一對應看板）</div>
+        </div>
+        <span class="text-xs bg-indigo-50 text-primary px-3 py-1 rounded-full font-medium whitespace-nowrap">每小時抓取一次</span>
+      </div>
+      <div class="flex items-center justify-between gap-4 flex-wrap border border-gray-200 rounded-xl p-4">
+        <div>
+          <div class="font-semibold text-gray-800 flex items-center gap-2"><i class="fa-brands fa-instagram text-pink-500"></i>Instagram</div>
+          <div class="text-sm text-gray-500 mt-1">追蹤 hashtag：#警專生活　#警專生</div>
+        </div>
+        <span class="text-xs bg-indigo-50 text-primary px-3 py-1 rounded-full font-medium whitespace-nowrap">每日抓取一次</span>
+      </div>
+      <div class="flex items-center justify-between gap-4 flex-wrap border border-gray-200 rounded-xl p-4">
+        <div>
+          <div class="font-semibold text-gray-800 flex items-center gap-2"><i class="fa-brands fa-threads text-gray-800"></i>Threads</div>
+          <div class="text-sm text-gray-500 mt-1">追蹤 hashtag：#警專生活　#警專生</div>
+        </div>
+        <span class="text-xs bg-indigo-50 text-primary px-3 py-1 rounded-full font-medium whitespace-nowrap">每日抓取一次</span>
+      </div>
     </div>
   </div>
 
-  <div class="note">
+  <!-- Stats -->
+  <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.15s">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="step-number w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"><i class="fa-solid fa-chart-simple text-xs"></i></div>
+      <h2 class="text-xl font-bold text-gray-800">目前累積資料量</h2>
+    </div>
+    <div id="stats-area" class="ml-11">
+      <div class="text-center text-gray-400 text-sm py-6">讀取中…</div>
+    </div>
+  </div>
+
+  <!-- Content table -->
+  <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.2s">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="step-number w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"><i class="fa-solid fa-table-list text-xs"></i></div>
+      <h2 class="text-xl font-bold text-gray-800">內容一覽</h2>
+    </div>
+    <div class="ml-11">
+      <div class="flex gap-2 flex-wrap mb-4" id="tabs">
+        <button class="tab-btn active border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="all">全部</button>
+        <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="PTT">PTT</button>
+        <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="Instagram">Instagram</button>
+        <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="Threads">Threads</button>
+      </div>
+      <div id="table-area" class="overflow-x-auto">
+        <div class="text-center text-gray-400 text-sm py-6">讀取中…</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="text-center text-white/60 text-sm px-4">
     來源貼文皆為公開 hashtag／看板內容，帳號與貼文內容一併列出以利內部檢視；下表僅取各來源最新 200 筆。
-  </div>
+  </p>
 </div>
 
 <script>
@@ -300,9 +130,7 @@ function fmtTime(iso) {
     const d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
     return d.toLocaleString('zh-TW', { hour12: false });
-  } catch (e) {
-    return String(iso);
-  }
+  } catch (e) { return String(iso); }
 }
 
 function escapeHtml(s) {
@@ -317,27 +145,23 @@ async function loadStats() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
 
+    const card = (icon, iconClass, num, label, updated) => `
+      <div class="border border-gray-200 rounded-xl p-4 text-center">
+        <i class="${icon} ${iconClass} text-xl mb-1"></i>
+        <div class="text-3xl font-bold text-primary">${num}</div>
+        <div class="text-xs text-gray-500 mt-1">${label}</div>
+        <div class="text-[11px] text-gray-400 mt-2">最後更新：${updated}</div>
+      </div>`;
+
     area.innerHTML = `
-      <div class="stats">
-        <div class="stat-card">
-          <div class="stat-num">${data.ptt.count}</div>
-          <div class="stat-label">PTT 累積筆數</div>
-          <div class="stat-updated">最後更新：${fmtTime(data.ptt.lastUpdated)}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">${data.instagram.count}</div>
-          <div class="stat-label">Instagram 累積筆數</div>
-          <div class="stat-updated">最後更新：${fmtTime(data.instagram.lastUpdated)}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">${data.threads.count}</div>
-          <div class="stat-label">Threads 累積筆數</div>
-          <div class="stat-updated">最後更新：${fmtTime(data.threads.lastUpdated)}</div>
-        </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        ${card('fa-solid fa-comments', 'text-purple-600', data.ptt.count, 'PTT 累積筆數', fmtTime(data.ptt.lastUpdated))}
+        ${card('fa-brands fa-instagram', 'text-pink-500', data.instagram.count, 'Instagram 累積筆數', fmtTime(data.instagram.lastUpdated))}
+        ${card('fa-brands fa-threads', 'text-gray-800', data.threads.count, 'Threads 累積筆數', fmtTime(data.threads.lastUpdated))}
       </div>
     `;
   } catch (e) {
-    area.innerHTML = '<div class="error">目前無法讀取即時統計資料，請稍後再試。</div>';
+    area.innerHTML = '<div class="text-center text-red-500 text-sm py-4">目前無法讀取即時統計資料，請稍後再試。</div>';
   }
 }
 
@@ -349,18 +173,18 @@ function renderRow(row, idx) {
   const content = escapeHtml(row.content || '');
   const isLong = content.length > CLAMP_LEN;
   const linkHtml = row.url
-    ? `<a href="${escapeHtml(row.url)}" target="_blank" rel="noopener">查看原文 ↗</a>`
+    ? `<a href="${escapeHtml(row.url)}" target="_blank" rel="noopener" class="text-primary hover:underline text-xs whitespace-nowrap">查看原文 ↗</a>`
     : '';
   return `
-    <tr>
-      <td><span class="src-tag ${escapeHtml(row.source)}">${escapeHtml(row.source)}</span></td>
-      <td class="col-account">${escapeHtml(row.account) || '—'}</td>
-      <td class="col-content">
+    <tr class="border-b border-gray-100 hover:bg-gray-50">
+      <td class="py-3 px-2"><span class="src-tag ${escapeHtml(row.source)} inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap">${escapeHtml(row.source)}</span></td>
+      <td class="py-3 px-2 font-medium text-gray-700 whitespace-nowrap">${escapeHtml(row.account) || '—'}</td>
+      <td class="py-3 px-2 text-gray-600 min-w-[240px] max-w-md">
         <div class="content-text ${isLong ? 'clamped' : ''}" id="content-${idx}">${content || '（無內容）'}</div>
-        ${isLong ? `<button class="expand-btn" data-idx="${idx}">展開全文</button>` : ''}
+        ${isLong ? `<button class="expand-btn text-primary text-xs mt-1" data-idx="${idx}">展開全文</button>` : ''}
       </td>
-      <td class="col-time">${fmtTime(row.time)}</td>
-      <td class="col-link">${linkHtml}</td>
+      <td class="py-3 px-2 text-gray-500 text-xs whitespace-nowrap">${fmtTime(row.time)}</td>
+      <td class="py-3 px-2">${linkHtml}</td>
     </tr>
   `;
 }
@@ -370,22 +194,24 @@ function renderTable() {
   const rows = CURRENT_FILTER === 'all' ? ALL_ROWS : ALL_ROWS.filter(r => r.source === CURRENT_FILTER);
 
   if (rows.length === 0) {
-    area.innerHTML = '<div class="loading">目前沒有資料</div>';
+    area.innerHTML = '<div class="text-center text-gray-400 text-sm py-6">目前沒有資料</div>';
     return;
   }
 
   area.innerHTML = `
-    <div class="table-meta">共 ${rows.length} 筆（依時間新到舊排序）</div>
-    <div class="table-scroll">
-      <table class="content-table">
-        <thead>
-          <tr><th>來源</th><th>帳號</th><th>內容</th><th>貼文時間</th><th></th></tr>
-        </thead>
-        <tbody>
-          ${rows.map((r, i) => renderRow(r, i)).join('')}
-        </tbody>
-      </table>
-    </div>
+    <div class="text-xs text-gray-500 mb-3">共 ${rows.length} 筆（依時間新到舊排序）</div>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-gray-200">
+          <th class="text-left py-2 px-2 font-medium text-gray-500 text-xs">來源</th>
+          <th class="text-left py-2 px-2 font-medium text-gray-500 text-xs">帳號</th>
+          <th class="text-left py-2 px-2 font-medium text-gray-500 text-xs">內容</th>
+          <th class="text-left py-2 px-2 font-medium text-gray-500 text-xs">貼文時間</th>
+          <th class="text-left py-2 px-2 font-medium text-gray-500 text-xs"></th>
+        </tr>
+      </thead>
+      <tbody>${rows.map((r, i) => renderRow(r, i)).join('')}</tbody>
+    </table>
   `;
 
   area.querySelectorAll('.expand-btn').forEach(btn => {
@@ -407,7 +233,7 @@ async function loadTable() {
     ALL_ROWS = data.rows || [];
     renderTable();
   } catch (e) {
-    area.innerHTML = '<div class="error">目前無法讀取內容列表，請稍後再試。</div>';
+    area.innerHTML = '<div class="text-center text-red-500 text-sm py-4">目前無法讀取內容列表，請稍後再試。</div>';
   }
 }
 
