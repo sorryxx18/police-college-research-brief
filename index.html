@@ -13,6 +13,12 @@
     --border: #e3e6ea;
     --accent: #2f5fb3;
     --accent-bg: #eaf0fb;
+    --ptt: #6b46c1;
+    --ptt-bg: #f1ebfb;
+    --ig: #c1266b;
+    --ig-bg: #fbebf2;
+    --th: #1d2129;
+    --th-bg: #eceef0;
   }
   * { box-sizing: border-box; }
   body {
@@ -23,7 +29,7 @@
     line-height: 1.7;
   }
   .wrap {
-    max-width: 760px;
+    max-width: 920px;
     margin: 0 auto;
     padding: 40px 20px 60px;
   }
@@ -122,6 +128,106 @@
     font-size: 13px;
     padding: 20px 0;
   }
+
+  /* ---- 內容一覽 ---- */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--sub);
+    font-size: 13.5px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .15s ease;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .table-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  table.content-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 640px;
+  }
+  table.content-table thead th {
+    text-align: left;
+    padding: 10px 14px;
+    background: #f8f9fb;
+    color: var(--sub);
+    font-weight: 600;
+    font-size: 12.5px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table.content-table tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  table.content-table tbody tr:last-child td { border-bottom: none; }
+  table.content-table tbody tr:hover { background: #fafbfc; }
+  table.content-table tbody tr:nth-child(even) { background: #fbfcfd; }
+  table.content-table tbody tr:nth-child(even):hover { background: #f5f7f9; }
+
+  .src-tag {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .src-tag.PTT { background: var(--ptt-bg); color: var(--ptt); }
+  .src-tag.Instagram { background: var(--ig-bg); color: var(--ig); }
+  .src-tag.Threads { background: var(--th-bg); color: var(--th); }
+
+  .col-account { white-space: nowrap; color: var(--text); font-weight: 500; }
+  .col-time { white-space: nowrap; color: var(--sub); font-size: 12.5px; }
+  .col-content { min-width: 280px; max-width: 480px; color: var(--text); }
+  .content-text { white-space: pre-wrap; word-break: break-word; }
+  .content-text.clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .expand-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 0 0;
+    font-family: inherit;
+  }
+  .col-link a { color: var(--accent); font-size: 12.5px; text-decoration: none; white-space: nowrap; }
+  .col-link a:hover { text-decoration: underline; }
+  .table-meta {
+    font-size: 12px;
+    color: var(--sub);
+    margin-bottom: 10px;
+  }
+
   @media (max-width: 480px) {
     .stats { grid-template-columns: 1fr; }
   }
@@ -167,8 +273,21 @@
     <div class="loading">讀取中…</div>
   </div>
 
+  <h2>內容一覽</h2>
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-src="all">全部</button>
+    <button class="tab-btn" data-src="PTT">PTT</button>
+    <button class="tab-btn" data-src="Instagram">Instagram</button>
+    <button class="tab-btn" data-src="Threads">Threads</button>
+  </div>
+  <div class="table-card">
+    <div id="table-area" style="padding: 20px;">
+      <div class="loading">讀取中…</div>
+    </div>
+  </div>
+
   <div class="note">
-    僅顯示各來源累積筆數與更新時間，不對外呈現原始貼文內容或帳號資訊。
+    來源貼文皆為公開 hashtag／看板內容，帳號與貼文內容一併列出以利內部檢視；下表僅取各來源最新 200 筆。
   </div>
 </div>
 
@@ -179,10 +298,16 @@ function fmtTime(iso) {
   if (!iso) return "尚無資料";
   try {
     const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
     return d.toLocaleString('zh-TW', { hour12: false });
   } catch (e) {
-    return iso;
+    return String(iso);
   }
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 async function loadStats() {
@@ -216,7 +341,87 @@ async function loadStats() {
   }
 }
 
+let ALL_ROWS = [];
+let CURRENT_FILTER = 'all';
+const CLAMP_LEN = 100;
+
+function renderRow(row, idx) {
+  const content = escapeHtml(row.content || '');
+  const isLong = content.length > CLAMP_LEN;
+  const linkHtml = row.url
+    ? `<a href="${escapeHtml(row.url)}" target="_blank" rel="noopener">查看原文 ↗</a>`
+    : '';
+  return `
+    <tr>
+      <td><span class="src-tag ${escapeHtml(row.source)}">${escapeHtml(row.source)}</span></td>
+      <td class="col-account">${escapeHtml(row.account) || '—'}</td>
+      <td class="col-content">
+        <div class="content-text ${isLong ? 'clamped' : ''}" id="content-${idx}">${content || '（無內容）'}</div>
+        ${isLong ? `<button class="expand-btn" data-idx="${idx}">展開全文</button>` : ''}
+      </td>
+      <td class="col-time">${fmtTime(row.time)}</td>
+      <td class="col-link">${linkHtml}</td>
+    </tr>
+  `;
+}
+
+function renderTable() {
+  const area = document.getElementById('table-area');
+  const rows = CURRENT_FILTER === 'all' ? ALL_ROWS : ALL_ROWS.filter(r => r.source === CURRENT_FILTER);
+
+  if (rows.length === 0) {
+    area.innerHTML = '<div class="loading">目前沒有資料</div>';
+    return;
+  }
+
+  area.innerHTML = `
+    <div class="table-meta">共 ${rows.length} 筆（依時間新到舊排序）</div>
+    <div class="table-scroll">
+      <table class="content-table">
+        <thead>
+          <tr><th>來源</th><th>帳號</th><th>內容</th><th>貼文時間</th><th></th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => renderRow(r, i)).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  area.querySelectorAll('.expand-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = btn.getAttribute('data-idx');
+      const el = document.getElementById('content-' + idx);
+      const expanded = el.classList.toggle('clamped') === false;
+      btn.textContent = expanded ? '收合' : '展開全文';
+    });
+  });
+}
+
+async function loadTable() {
+  const area = document.getElementById('table-area');
+  try {
+    const res = await fetch(API_URL + '?type=table', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    ALL_ROWS = data.rows || [];
+    renderTable();
+  } catch (e) {
+    area.innerHTML = '<div class="error">目前無法讀取內容列表，請稍後再試。</div>';
+  }
+}
+
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  CURRENT_FILTER = btn.getAttribute('data-src');
+  renderTable();
+});
+
 loadStats();
+loadTable();
 </script>
 </body>
 </html>
