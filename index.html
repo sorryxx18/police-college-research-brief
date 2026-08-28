@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>警專議題初探研究 — 資料蒐集說明</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card-bg: #ffffff;
+    --text: #1d2129;
+    --sub: #5a6472;
+    --border: #e3e6ea;
+    --accent: #2f5fb3;
+    --accent-bg: #eaf0fb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 6px;
+  }
+  .subtitle {
+    color: var(--sub);
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+  .purpose {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 28px;
+    font-size: 15px;
+  }
+  .purpose strong { color: var(--accent); }
+  h2 {
+    font-size: 16px;
+    margin: 32px 0 14px;
+    color: var(--text);
+  }
+  .source-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .source-name {
+    font-weight: 600;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .source-detail {
+    color: var(--sub);
+    font-size: 13.5px;
+  }
+  .badge {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 12px;
+    text-align: center;
+  }
+  .stat-num {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .stat-label {
+    font-size: 13px;
+    color: var(--sub);
+    margin-top: 4px;
+  }
+  .stat-updated {
+    font-size: 11px;
+    color: #9aa1ab;
+    margin-top: 6px;
+  }
+  .note {
+    margin-top: 28px;
+    font-size: 13px;
+    color: var(--sub);
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  .loading, .error {
+    text-align: center;
+    color: var(--sub);
+    font-size: 13px;
+    padding: 20px 0;
+  }
+  @media (max-width: 480px) {
+    .stats { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>警專議題初探研究</h1>
+  <div class="subtitle">資料蒐集原則說明（內部參考）</div>
+
+  <div class="purpose">
+    <strong>研究目的：</strong>觀察警專學生在社群媒體上的公開發言，是否與其在意／焦慮的議題（分發、實習、考試、職涯等）有所關聯，屬初探性研究，僅供內部參考，不對外發表、不對個人做心理狀態推論。
+  </div>
+
+  <h2>資料來源與抓取邏輯</h2>
+
+  <div class="source-card">
+    <div>
+      <div class="source-name">📋 PTT</div>
+      <div class="source-detail">TPC_Police 板（警專生唯一對應看板）</div>
+    </div>
+    <div class="badge">每小時抓取一次</div>
+  </div>
+
+  <div class="source-card">
+    <div>
+      <div class="source-name">📷 Instagram</div>
+      <div class="source-detail">追蹤 hashtag：#警專生活　#警專生</div>
+    </div>
+    <div class="badge">每日抓取一次</div>
+  </div>
+
+  <div class="source-card">
+    <div>
+      <div class="source-name">🧵 Threads</div>
+      <div class="source-detail">追蹤 hashtag：#警專生活　#警專生</div>
+    </div>
+    <div class="badge">每日抓取一次</div>
+  </div>
+
+  <h2>目前累積資料量</h2>
+  <div id="stats-area">
+    <div class="loading">讀取中…</div>
+  </div>
+
+  <div class="note">
+    僅顯示各來源累積筆數與更新時間，不對外呈現原始貼文內容或帳號資訊。
+  </div>
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbyWZzhnpIoz70uvHBLpOmYn_ijdwA9bF8bkjdDp0R8O2EaYYhB2Cz5se7FfPhdunyXPJA/exec";
+
+function fmtTime(iso) {
+  if (!iso) return "尚無資料";
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString('zh-TW', { hour12: false });
+  } catch (e) {
+    return iso;
+  }
+}
+
+async function loadStats() {
+  const area = document.getElementById('stats-area');
+  try {
+    const res = await fetch(API_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    area.innerHTML = `
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-num">${data.ptt.count}</div>
+          <div class="stat-label">PTT 累積筆數</div>
+          <div class="stat-updated">最後更新：${fmtTime(data.ptt.lastUpdated)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">${data.instagram.count}</div>
+          <div class="stat-label">Instagram 累積筆數</div>
+          <div class="stat-updated">最後更新：${fmtTime(data.instagram.lastUpdated)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">${data.threads.count}</div>
+          <div class="stat-label">Threads 累積筆數</div>
+          <div class="stat-updated">最後更新：${fmtTime(data.threads.lastUpdated)}</div>
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    area.innerHTML = '<div class="error">目前無法讀取即時統計資料，請稍後再試。</div>';
+  }
+}
+
+loadStats();
+</script>
+</body>
+</html>
