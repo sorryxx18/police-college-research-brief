@@ -7,7 +7,6 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
 <script>
   tailwind.config = {
     theme: {
@@ -101,19 +100,6 @@
     </div>
   </div>
 
-  <!-- Trend chart -->
-  <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.18s">
-    <div class="flex items-center gap-3 mb-1">
-      <div class="step-number w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"><i class="fa-solid fa-chart-line text-xs"></i></div>
-      <h2 class="text-xl font-bold text-gray-800">貼文量趨勢（依週彙總）</h2>
-    </div>
-    <p class="ml-11 text-xs text-gray-400 mb-4">依週彙總並排除時間戳記異常（早於2022年）的資料點，避免圖表被離群值拉長</p>
-    <div class="ml-11">
-      <div id="trend-empty" class="text-center text-gray-400 text-sm py-6 hidden">目前資料不足以繪製趨勢圖</div>
-      <canvas id="trend-chart" height="110"></canvas>
-    </div>
-  </div>
-
   <!-- Content table -->
   <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.2s">
     <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
@@ -155,7 +141,6 @@
 
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbyWZzhnpIoz70uvHBLpOmYn_ijdwA9bF8bkjdDp0R8O2EaYYhB2Cz5se7FfPhdunyXPJA/exec";
-const SRC_COLORS = { PTT: '#7c3aed', Instagram: '#db2777', Threads: '#1d2129' };
 
 function fmtTime(iso) {
   if (!iso) return "尚無資料";
@@ -203,7 +188,6 @@ let CURRENT_FILTER = 'all';
 let SEARCH_TERM = '';
 let DATE_FROM = '';
 let DATE_TO = '';
-let trendChartInstance = null;
 const CLAMP_LEN = 100;
 
 function getFilteredRows() {
@@ -279,70 +263,6 @@ function renderTable() {
   });
 }
 
-function weekStart(d) {
-  const date = new Date(d);
-  const day = date.getUTCDay();
-  const diff = (day === 0 ? -6 : 1) - day;
-  date.setUTCDate(date.getUTCDate() + diff);
-  date.setUTCHours(0, 0, 0, 0);
-  return date;
-}
-
-function fmtWeekLabel(iso) {
-  const d = new Date(iso);
-  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
-}
-
-const TREND_MIN_DATE = new Date('2022-01-01T00:00:00Z');
-
-function aggregateByWeek(rows) {
-  const bySource = { PTT: {}, Instagram: {}, Threads: {} };
-  rows.forEach(r => {
-    if (!bySource[r.source]) return;
-    const d = new Date(r.time);
-    if (isNaN(d.getTime()) || d < TREND_MIN_DATE) return;
-    const wk = weekStart(d).toISOString().slice(0, 10);
-    bySource[r.source][wk] = (bySource[r.source][wk] || 0) + 1;
-  });
-  const allWeeks = new Set();
-  Object.values(bySource).forEach(obj => Object.keys(obj).forEach(k => allWeeks.add(k)));
-  const weeks = Array.from(allWeeks).sort();
-  const datasets = Object.keys(bySource).map(src => ({
-    label: src,
-    data: weeks.map(w => bySource[src][w] || 0),
-    backgroundColor: SRC_COLORS[src],
-    borderRadius: 3,
-    maxBarThickness: 28,
-  }));
-  return { weeks, datasets };
-}
-
-function renderTrendChart(rows) {
-  const { weeks, datasets } = aggregateByWeek(rows);
-  const emptyEl = document.getElementById('trend-empty');
-  const canvas = document.getElementById('trend-chart');
-  if (weeks.length < 2) {
-    emptyEl.classList.remove('hidden');
-    canvas.classList.add('hidden');
-    return;
-  }
-  emptyEl.classList.add('hidden');
-  canvas.classList.remove('hidden');
-  if (trendChartInstance) trendChartInstance.destroy();
-  trendChartInstance = new Chart(canvas.getContext('2d'), {
-    type: 'bar',
-    data: { labels: weeks.map(fmtWeekLabel), datasets },
-    options: {
-      responsive: true,
-      plugins: { legend: { position: 'bottom' } },
-      scales: {
-        x: { stacked: true, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
-        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
-      }
-    }
-  });
-}
-
 function toCsvField(v) {
   const s = String(v == null ? '' : v).replace(/"/g, '""');
   return '"' + s + '"';
@@ -375,7 +295,6 @@ async function loadTable() {
     const data = await res.json();
     ALL_ROWS = data.rows || [];
     renderTable();
-    renderTrendChart(ALL_ROWS);
   } catch (e) {
     area.innerHTML = '<div class="text-center text-red-500 text-sm py-4">目前無法讀取內容列表，請稍後再試。</div>';
   }
