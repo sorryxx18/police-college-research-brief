@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>警專議題初探研究 — 資料蒐集說明</title>
+<title>校園社群觀察 — 資料蒐集說明</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -40,7 +40,7 @@
     <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/20 backdrop-blur mb-4">
       <i class="fa-solid fa-magnifying-glass-chart text-3xl text-white"></i>
     </div>
-    <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">警專議題初探研究</h1>
+    <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">校園社群觀察</h1>
     <p class="text-white/80 text-lg">資料蒐集原則說明（內部參考）</p>
     <a href="https://sorryxx18.github.io/hashtag-scraper-tool/" class="inline-flex items-center gap-2 mt-4 bg-white/20 hover:bg-white/30 backdrop-blur text-white text-sm font-medium px-4 py-2 rounded-full transition-colors">
       <i class="fa-solid fa-hashtag"></i> 查看手動抓取工具 <i class="fa-solid fa-arrow-right text-xs"></i>
@@ -65,13 +65,6 @@
       <h2 class="text-xl font-bold text-gray-800">資料來源與抓取邏輯</h2>
     </div>
     <div class="ml-11 space-y-3">
-      <div class="flex items-center justify-between gap-4 flex-wrap border border-gray-200 rounded-xl p-4">
-        <div>
-          <div class="font-semibold text-gray-800 flex items-center gap-2"><i class="fa-solid fa-comments text-purple-600"></i>PTT</div>
-          <div class="text-sm text-gray-500 mt-1">TPC_Police 板（警專生唯一對應看板）</div>
-        </div>
-        <span class="text-xs bg-indigo-50 text-primary px-3 py-1 rounded-full font-medium whitespace-nowrap">每小時抓取一次</span>
-      </div>
       <div class="flex items-center justify-between gap-4 flex-wrap border border-gray-200 rounded-xl p-4">
         <div>
           <div class="font-semibold text-gray-800 flex items-center gap-2"><i class="fa-brands fa-instagram text-pink-500"></i>Instagram</div>
@@ -114,7 +107,6 @@
     <div class="ml-11">
       <div class="flex gap-2 flex-wrap mb-3" id="tabs">
         <button class="tab-btn active border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="all">全部</button>
-        <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="PTT">PTT</button>
         <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="Instagram">Instagram</button>
         <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="Threads">Threads</button>
       </div>
@@ -172,8 +164,7 @@ async function loadStats() {
       </div>`;
 
     area.innerHTML = `
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        ${card('fa-solid fa-comments', 'text-purple-600', data.ptt.count, 'PTT 累積筆數', fmtTime(data.ptt.lastUpdated))}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         ${card('fa-brands fa-instagram', 'text-pink-500', data.instagram.count, 'Instagram 累積筆數', fmtTime(data.instagram.lastUpdated))}
         ${card('fa-brands fa-threads', 'text-gray-800', data.threads.count, 'Threads 累積筆數', fmtTime(data.threads.lastUpdated))}
       </div>
@@ -293,7 +284,7 @@ async function loadTable() {
     const res = await fetch(API_URL + '?type=table', { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    ALL_ROWS = data.rows || [];
+    ALL_ROWS = (data.rows || []).filter(r => r.source !== 'PTT');
     renderTable();
   } catch (e) {
     area.innerHTML = '<div class="text-center text-red-500 text-sm py-4">目前無法讀取內容列表，請稍後再試。</div>';
