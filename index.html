@@ -7,6 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
 <script>
   tailwind.config = {
     theme: {
@@ -100,18 +101,45 @@
     </div>
   </div>
 
-  <!-- Content table -->
-  <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.2s">
+  <!-- Trend chart -->
+  <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.18s">
     <div class="flex items-center gap-3 mb-4">
-      <div class="step-number w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"><i class="fa-solid fa-table-list text-xs"></i></div>
-      <h2 class="text-xl font-bold text-gray-800">內容一覽</h2>
+      <div class="step-number w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"><i class="fa-solid fa-chart-line text-xs"></i></div>
+      <h2 class="text-xl font-bold text-gray-800">貼文量趨勢（依日期）</h2>
     </div>
     <div class="ml-11">
-      <div class="flex gap-2 flex-wrap mb-4" id="tabs">
+      <div id="trend-empty" class="text-center text-gray-400 text-sm py-6 hidden">目前資料不足以繪製趨勢圖</div>
+      <canvas id="trend-chart" height="140"></canvas>
+    </div>
+  </div>
+
+  <!-- Content table -->
+  <div class="glass-card rounded-2xl shadow-2xl p-6 md:p-8 mb-6 animate-in" style="animation-delay:.2s">
+    <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+      <div class="flex items-center gap-3">
+        <div class="step-number w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"><i class="fa-solid fa-table-list text-xs"></i></div>
+        <h2 class="text-xl font-bold text-gray-800">內容一覽</h2>
+      </div>
+      <button id="export-csv-btn" class="inline-flex items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary text-sm font-medium px-4 py-1.5 rounded-full transition-colors">
+        <i class="fa-solid fa-file-csv"></i> 匯出 CSV
+      </button>
+    </div>
+    <div class="ml-11">
+      <div class="flex gap-2 flex-wrap mb-3" id="tabs">
         <button class="tab-btn active border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="all">全部</button>
         <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="PTT">PTT</button>
         <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="Instagram">Instagram</button>
         <button class="tab-btn border border-gray-200 text-gray-600 text-sm px-4 py-1.5 rounded-full font-medium" data-src="Threads">Threads</button>
+      </div>
+      <div class="flex gap-2 flex-wrap mb-4 items-center">
+        <div class="relative flex-1 min-w-[180px]">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input id="search-input" type="text" placeholder="搜尋內容或帳號…" class="w-full border border-gray-200 rounded-full text-sm pl-8 pr-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30">
+        </div>
+        <input id="date-from" type="date" class="border border-gray-200 rounded-full text-sm px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 text-gray-600">
+        <span class="text-gray-400 text-xs">至</span>
+        <input id="date-to" type="date" class="border border-gray-200 rounded-full text-sm px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 text-gray-600">
+        <button id="clear-filters-btn" class="text-xs text-gray-400 hover:text-primary px-2">清除篩選</button>
       </div>
       <div id="table-area" class="overflow-x-auto">
         <div class="text-center text-gray-400 text-sm py-6">讀取中…</div>
@@ -126,6 +154,7 @@
 
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbyWZzhnpIoz70uvHBLpOmYn_ijdwA9bF8bkjdDp0R8O2EaYYhB2Cz5se7FfPhdunyXPJA/exec";
+const SRC_COLORS = { PTT: '#7c3aed', Instagram: '#db2777', Threads: '#1d2129' };
 
 function fmtTime(iso) {
   if (!iso) return "尚無資料";
@@ -170,7 +199,29 @@ async function loadStats() {
 
 let ALL_ROWS = [];
 let CURRENT_FILTER = 'all';
+let SEARCH_TERM = '';
+let DATE_FROM = '';
+let DATE_TO = '';
+let trendChartInstance = null;
 const CLAMP_LEN = 100;
+
+function getFilteredRows() {
+  let rows = CURRENT_FILTER === 'all' ? ALL_ROWS : ALL_ROWS.filter(r => r.source === CURRENT_FILTER);
+  if (SEARCH_TERM) {
+    const q = SEARCH_TERM.toLowerCase();
+    rows = rows.filter(r => (r.content || '').toLowerCase().includes(q) || (r.account || '').toLowerCase().includes(q));
+  }
+  if (DATE_FROM) {
+    const from = new Date(DATE_FROM);
+    rows = rows.filter(r => { const d = new Date(r.time); return !isNaN(d.getTime()) && d >= from; });
+  }
+  if (DATE_TO) {
+    const to = new Date(DATE_TO);
+    to.setHours(23, 59, 59, 999);
+    rows = rows.filter(r => { const d = new Date(r.time); return !isNaN(d.getTime()) && d <= to; });
+  }
+  return rows;
+}
 
 function renderRow(row, idx) {
   const content = escapeHtml(row.content || '');
@@ -194,10 +245,10 @@ function renderRow(row, idx) {
 
 function renderTable() {
   const area = document.getElementById('table-area');
-  const rows = CURRENT_FILTER === 'all' ? ALL_ROWS : ALL_ROWS.filter(r => r.source === CURRENT_FILTER);
+  const rows = getFilteredRows();
 
   if (rows.length === 0) {
-    area.innerHTML = '<div class="text-center text-gray-400 text-sm py-6">目前沒有資料</div>';
+    area.innerHTML = '<div class="text-center text-gray-400 text-sm py-6">目前沒有符合條件的資料</div>';
     return;
   }
 
@@ -227,6 +278,76 @@ function renderTable() {
   });
 }
 
+function aggregateByDate(rows) {
+  const bySource = { PTT: {}, Instagram: {}, Threads: {} };
+  rows.forEach(r => {
+    if (!bySource[r.source]) return;
+    const d = new Date(r.time);
+    if (isNaN(d.getTime())) return;
+    const key = d.toISOString().slice(0, 10);
+    bySource[r.source][key] = (bySource[r.source][key] || 0) + 1;
+  });
+  const allDates = new Set();
+  Object.values(bySource).forEach(obj => Object.keys(obj).forEach(k => allDates.add(k)));
+  const dates = Array.from(allDates).sort();
+  const datasets = Object.keys(bySource).map(src => ({
+    label: src,
+    data: dates.map(d => bySource[src][d] || 0),
+    borderColor: SRC_COLORS[src],
+    backgroundColor: SRC_COLORS[src],
+    tension: 0.3,
+    fill: false,
+  }));
+  return { dates, datasets };
+}
+
+function renderTrendChart(rows) {
+  const { dates, datasets } = aggregateByDate(rows);
+  const emptyEl = document.getElementById('trend-empty');
+  const canvas = document.getElementById('trend-chart');
+  if (dates.length < 2) {
+    emptyEl.classList.remove('hidden');
+    canvas.classList.add('hidden');
+    return;
+  }
+  emptyEl.classList.add('hidden');
+  canvas.classList.remove('hidden');
+  if (trendChartInstance) trendChartInstance.destroy();
+  trendChartInstance = new Chart(canvas.getContext('2d'), {
+    type: 'line',
+    data: { labels: dates, datasets },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom' } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+}
+
+function toCsvField(v) {
+  const s = String(v == null ? '' : v).replace(/"/g, '""');
+  return '"' + s + '"';
+}
+
+function exportCsv() {
+  const rows = getFilteredRows();
+  const header = ['來源', '帳號', '內容', '時間', '連結'];
+  const lines = [header.map(toCsvField).join(',')];
+  rows.forEach(r => {
+    lines.push([r.source, r.account, r.content, r.time, r.url].map(toCsvField).join(','));
+  });
+  const csv = '﻿' + lines.join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `警專議題資料_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 async function loadTable() {
   const area = document.getElementById('table-area');
   try {
@@ -235,6 +356,7 @@ async function loadTable() {
     const data = await res.json();
     ALL_ROWS = data.rows || [];
     renderTable();
+    renderTrendChart(ALL_ROWS);
   } catch (e) {
     area.innerHTML = '<div class="text-center text-red-500 text-sm py-4">目前無法讀取內容列表，請稍後再試。</div>';
   }
@@ -248,6 +370,34 @@ document.getElementById('tabs').addEventListener('click', (e) => {
   CURRENT_FILTER = btn.getAttribute('data-src');
   renderTable();
 });
+
+document.getElementById('search-input').addEventListener('input', (e) => {
+  SEARCH_TERM = e.target.value.trim();
+  renderTable();
+});
+
+document.getElementById('date-from').addEventListener('change', (e) => {
+  DATE_FROM = e.target.value;
+  renderTable();
+});
+
+document.getElementById('date-to').addEventListener('change', (e) => {
+  DATE_TO = e.target.value;
+  renderTable();
+});
+
+document.getElementById('clear-filters-btn').addEventListener('click', () => {
+  SEARCH_TERM = ''; DATE_FROM = ''; DATE_TO = '';
+  document.getElementById('search-input').value = '';
+  document.getElementById('date-from').value = '';
+  document.getElementById('date-to').value = '';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.tab-btn[data-src="all"]').classList.add('active');
+  CURRENT_FILTER = 'all';
+  renderTable();
+});
+
+document.getElementById('export-csv-btn').addEventListener('click', exportCsv);
 
 loadStats();
 loadTable();
